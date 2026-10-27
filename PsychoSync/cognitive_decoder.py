@@ -28,8 +28,8 @@ class CognitiveStateSignature(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, validate_assignment=True)
 
-    attentional_drift_index: float = Field(description="Normalized attentional drift.")
-    semantic_entropy: float = Field(description="Normalized hesitation-distribution entropy.")
+    attentional_drift_index: float = Field(description="Normalized attentional drift heuristic.")
+    semantic_entropy: float = Field(description="Normalized dispersion of token hesitation weights.")
     estimated_cognitive_load: float = Field(description="Heuristic cognitive-load index.")
     decision_bias_risk: float = Field(description="Prospect Theory-inspired heuristic index.")
     attentional_bottleneck_risk: bool = Field(description="Whether a predefined threshold is crossed.")
@@ -106,7 +106,12 @@ def _extract_hesitation_weights(data: Mapping[str, Any]) -> list[float]:
 
 
 def _normalized_shannon_entropy(weights: Sequence[float]) -> float:
-    """Compute normalized Shannon entropy of a token hesitation distribution."""
+    """Compute normalized entropy of relative hesitation weights.
+
+    This is distributional dispersion only: uniform low weights can still
+    have high entropy. The attentional-drift composite therefore gates entropy
+    by overall hesitation intensity rather than treating entropy alone as drift.
+    """
     if not weights:
         return 0.0
     if any(not math.isfinite(value) or value < 0 for value in weights):
@@ -181,16 +186,19 @@ def _decision_bias_heuristic(data: Mapping[str, Any]) -> float:
 def decode_cognitive_state(telemetry_data: dict[str, Any]) -> CognitiveStateSignature:
     """Decode structured telemetry into a deterministic cognitive signature.
 
-    Let S be normalized Shannon entropy, A exponential latency anomaly,
-    V latency variability, and H hesitation intensity.
+    Let S be normalized hesitation-weight entropy, A excess-latency anomaly,
+    V latency variability, H hesitation intensity, and I/R/Q explicit decision
+    context features.
 
-        attentional_drift = .55*S + .45*A
+        attentional_drift = .55*S*H + .45*A
         estimated_load = .45*A + .35*H + .20*V
         decision_bias = .45*I + .30*R + .25*Q
 
-    Broadbent's Filter Model motivates capacity-limited attention; Wickens'
-    Multiple Resource Theory motivates consideration of different task
-    demands. Neither theory validates these specific equations or weights.
+    Gating S by H avoids interpreting a diffuse distribution of uniformly
+    tiny hesitation weights as strong attentional drift. This is a transparent
+    modeling choice, not an empirically established law. Broadbent's Filter
+    Model and Wickens' Multiple Resource Theory motivate the constructs, but
+    neither theory validates these equations or weights.
     """
     if not isinstance(telemetry_data, dict):
         raise ValueError("telemetry_data must be a dictionary.")
@@ -199,7 +207,7 @@ def decode_cognitive_state(telemetry_data: dict[str, Any]) -> CognitiveStateSign
     latency_anomaly, latency_variability = _latency_features(telemetry_data)
     hesitation = _hesitation_intensity(telemetry_data, weights)
     bias = _decision_bias_heuristic(telemetry_data)
-    drift = _bounded(0.55 * entropy + 0.45 * latency_anomaly)
+    drift = _bounded(0.55 * entropy * hesitation + 0.45 * latency_anomaly)
     load = _bounded(0.45 * latency_anomaly + 0.35 * hesitation + 0.20 * latency_variability)
     bottleneck = load >= 0.70 or drift >= 0.75
     return CognitiveStateSignature(
