@@ -49,6 +49,17 @@ def test_empty_telemetry_has_bounded_neutral_indices() -> None:
     assert result.attentional_bottleneck_risk is False
 
 
+def test_low_hesitation_does_not_create_high_drift_from_entropy_alone() -> None:
+    result = decode_cognitive_state({
+        "baseline_latency_ms": 1000,
+        "response_latencies_ms": [980, 1000, 1020],
+        "token_hesitation_ratios": {"a": 0.02, "b": 0.02, "c": 0.02},
+        "mean_hesitation_ratio": 0.02,
+    })
+    assert result.semantic_entropy == pytest.approx(1.0)
+    assert result.attentional_drift_index < 0.05
+
+
 @pytest.mark.parametrize("bad_latency", [-1, float("nan"), float("inf")])
 def test_invalid_latencies_are_rejected(bad_latency: float) -> None:
     with pytest.raises(ValueError):
