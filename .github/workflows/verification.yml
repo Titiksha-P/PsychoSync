@@ -24,7 +24,7 @@ jobs:
       - name: Install development dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Lint
-        run: ruff check PsychoSync tests run_experiment_simulation.py
+        run: ruff check --select E,F PsychoSync tests run_experiment_simulation.py
       - name: Run tests
         run: python -m pytest -q
       - name: Run synthetic simulation
