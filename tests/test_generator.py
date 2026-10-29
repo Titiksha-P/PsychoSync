@@ -39,3 +39,21 @@ def test_compiled_values_respect_invariants() -> None:
 def test_high_load_simplifies_layout() -> None:
     matrix = mutate_stimulus_matrix(signature(load=0.8, drift=0.7, bottleneck=True))
     assert matrix["jspsych"]["trial_blueprint"]["stimulus_template"]["layout"] == "single_column"
+
+
+def test_result_is_json_serializable() -> None:
+    import json
+
+    json.dumps(mutate_stimulus_matrix(signature(load=0.2)))
+
+
+def test_compilation_is_deterministic() -> None:
+    state = signature(load=0.4, drift=0.3, bias=0.7, bottleneck=False)
+    assert mutate_stimulus_matrix(state) == mutate_stimulus_matrix(state)
+
+
+def test_invalid_input_type_is_rejected() -> None:
+    import pytest
+
+    with pytest.raises(TypeError):
+        mutate_stimulus_matrix({"estimated_cognitive_load": 0.5})  # type: ignore[arg-type]
