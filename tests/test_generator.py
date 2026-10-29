@@ -19,6 +19,7 @@ def test_high_bias_selects_loss_aversion_mode() -> None:
     info = matrix["jspsych"]["trial_blueprint"]["stimulus_template"]["choice_information"]
     assert info["show_gain_information"] and info["show_loss_information"]
     assert not info["emphasize_one_frame"]
+    assert matrix["safety_invariants"]["risk_score_does_not_determine_option_order"] is True
 
 
 def test_low_bias_selects_neutral_mode() -> None:
