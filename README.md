@@ -105,3 +105,16 @@ The stimulus compiler emits a version-independent trial blueprint using the `htm
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Research question
+
+Can a transparent mapping from behavioral telemetry to constrained stimulus structure support studies of attentional demand and framing effects in controlled experiments? PsychoSync is intended to support that question as an exploratory software prototype; the current synthetic simulation does not answer it empirically.
+
+## Selected theoretical references
+
+- Broadbent, D. E. (1958). *Perception and Communication*. Pergamon Press.
+- Kahneman, D., & Tversky, A. (1979). Prospect theory: An analysis of decision under risk. *Econometrica, 47*(2), 263–291.
+- Wickens, C. D. (2002). Multiple resources and performance prediction. *Theoretical Issues in Ergonomics Science, 3*(2), 159–177.
+
+These references motivate construct selection; they do not validate PsychoSync's formulas, coefficients, or thresholds.
