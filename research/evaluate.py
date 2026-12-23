@@ -26,10 +26,12 @@ def run(c):
   p=stim["adaptation_policy"];r.update(stimulus_density=p["stimulus_density"],trial_duration_ms=p["trial_duration_ms"],choice_count=p["choice_count"])
   if exp=="accept": r["outcome_match"]=True
   elif exp in ("reject","reject_input"): r["outcome_match"]=False
+  else: r["outcome_match"]=""
  except Exception as e:
   r.update(execution_status="rejected",error_type=type(e).__name__,error_message=str(e)[:400])
   if exp in ("reject","reject_input"):r["outcome_match"]=True
   elif exp=="accept":r["outcome_match"]=False
+  else:r["outcome_match"]=""
  return r
 def sensitivity():
  rows=[];base={"response_latencies_ms":[900,1100,1300],"token_hesitation_ratios":{"a":.2,"b":.3,"c":.25},"mean_hesitation_ratio":.25,"decision_context":{"loss_gain_imbalance":.2,"reference_dependence":.3,"risky_choice_rate":.1}}
