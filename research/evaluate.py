@@ -58,3 +58,5 @@ def main():
  (OUT/"research_evaluation_report.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
  print(json.dumps({"cases":len(rows),"passed":len(passed),"failed":len(failed),"unscored":report["unscored"],"output":str(OUT)},indent=2))
 if __name__=="__main__":main()
+
+# CI trigger: execute the research evaluation workflow on this branch.
