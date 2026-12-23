@@ -61,3 +61,5 @@ def main():
 if __name__=="__main__":main()
 
 # CI trigger: execute the research evaluation workflow on this branch.
+
+# Trigger assertion-aware CI with artifact upload on failure.
