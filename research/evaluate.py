@@ -57,6 +57,7 @@ def main():
  lines+=["","## Confounder sensitivity","",f"{len(sens)} independent synthetic perturbation runs are in confounder_sensitivity.csv. Baseline latency, hesitation patterns/intensity, and input availability were varied independently.","","## Limitations","","These runs characterize deterministic software behavior only. No causal, clinical, participant-level, or population-level inference is supported."]
  (OUT/"research_evaluation_report.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
  print(json.dumps({"cases":len(rows),"passed":len(passed),"failed":len(failed),"unscored":report["unscored"],"output":str(OUT)},indent=2))
+ if failed: raise SystemExit(f"Research evaluation found {len(failed)} expectation mismatch(es). See research/results/failed_cases.csv.")
 if __name__=="__main__":main()
 
 # CI trigger: execute the research evaluation workflow on this branch.
