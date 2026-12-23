@@ -1,0 +1,27 @@
+{
+  "dataset_name": "psychosync-research-edge-cases",
+  "dataset_version": "0.1.0",
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-23",
+  "seed": 20261223,
+  "provenance": "Synthetic software test fixtures derived from inspected source contracts; not human-subject data.",
+  "generation_parameters": {
+    "categories": {
+      "normal": 12,
+      "boundary": 12,
+      "missing_data": 10,
+      "contradictory_signals": 8,
+      "confounders": 8,
+      "adversarial": 12,
+      "fairness": 8,
+      "regression": 8
+    },
+    "randomized": false,
+    "deterministic": true
+  },
+  "checksum_note": "Generate SHA-256 checksums with the repository-side verification script before publication.",
+  "limitations": [
+    "Expected labels are contract-level, not execution results.",
+    "Synthetic fixtures do not establish empirical validity or safety certification."
+  ]
+}

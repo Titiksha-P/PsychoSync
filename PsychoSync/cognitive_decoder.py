@@ -116,10 +116,14 @@ def _normalized_shannon_entropy(weights: Sequence[float]) -> float:
         return 0.0
     if any(not math.isfinite(value) or value < 0 for value in weights):
         raise ValueError("Hesitation weights must be finite and nonnegative.")
-    total = math.fsum(weights)
-    if total <= 0 or len(weights) <= 1:
+    if len(weights) <= 1 or not any(value > 0 for value in weights):
         return 0.0
-    probabilities = [value / total for value in weights if value > 0]
+    # Scale before summing so finite values near 1e308 cannot overflow fsum.
+    # Entropy is invariant to multiplying every weight by the same positive constant.
+    scale = max(weights)
+    scaled = [value / scale for value in weights]
+    total = math.fsum(scaled)
+    probabilities = [value / total for value in scaled if value > 0]
     entropy = -math.fsum(p * math.log(p) for p in probabilities)
     return _bounded(entropy / math.log(len(weights)))
 
@@ -159,7 +163,15 @@ def _hesitation_intensity(data: Mapping[str, Any], weights: Sequence[float]) -> 
         if not 0.0 <= intensity <= 1.0:
             raise ValueError("mean_hesitation_ratio must lie in [0.0, 1.0].")
         return intensity
-    return _bounded(1.0 - math.exp(-statistics.fmean(weights))) if weights else 0.0
+    if not weights:
+        return 0.0
+    # Stable arithmetic mean: the direct fmean sum can overflow even when
+    # every individual weight is finite and their mathematical mean is finite.
+    scale = max(weights)
+    if scale == 0.0:
+        return 0.0
+    mean_weight = scale * (math.fsum(value / scale for value in weights) / len(weights))
+    return _bounded(1.0 - math.exp(-mean_weight))
 
 
 def _decision_bias_heuristic(data: Mapping[str, Any]) -> float:
