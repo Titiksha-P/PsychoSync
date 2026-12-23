@@ -163,7 +163,15 @@ def _hesitation_intensity(data: Mapping[str, Any], weights: Sequence[float]) -> 
         if not 0.0 <= intensity <= 1.0:
             raise ValueError("mean_hesitation_ratio must lie in [0.0, 1.0].")
         return intensity
-    return _bounded(1.0 - math.exp(-statistics.fmean(weights))) if weights else 0.0
+    if not weights:
+        return 0.0
+    # Stable arithmetic mean: the direct fmean sum can overflow even when
+    # every individual weight is finite and their mathematical mean is finite.
+    scale = max(weights)
+    if scale == 0.0:
+        return 0.0
+    mean_weight = scale * (math.fsum(value / scale for value in weights) / len(weights))
+    return _bounded(1.0 - math.exp(-mean_weight))
 
 
 def _decision_bias_heuristic(data: Mapping[str, Any]) -> float:
