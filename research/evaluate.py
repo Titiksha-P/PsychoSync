@@ -67,3 +67,5 @@ if __name__=="__main__":main()
 # Trigger assertion-aware CI with artifact upload on failure.
 
 # Trigger final corrected research evaluation.
+
+# Trigger corrected contract-scored evaluation.
