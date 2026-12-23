@@ -116,10 +116,14 @@ def _normalized_shannon_entropy(weights: Sequence[float]) -> float:
         return 0.0
     if any(not math.isfinite(value) or value < 0 for value in weights):
         raise ValueError("Hesitation weights must be finite and nonnegative.")
-    total = math.fsum(weights)
-    if total <= 0 or len(weights) <= 1:
+    if len(weights) <= 1 or not any(value > 0 for value in weights):
         return 0.0
-    probabilities = [value / total for value in weights if value > 0]
+    # Scale before summing so finite values near 1e308 cannot overflow fsum.
+    # Entropy is invariant to multiplying every weight by the same positive constant.
+    scale = max(weights)
+    scaled = [value / scale for value in weights]
+    total = math.fsum(scaled)
+    probabilities = [value / total for value in scaled if value > 0]
     entropy = -math.fsum(p * math.log(p) for p in probabilities)
     return _bounded(entropy / math.log(len(weights)))
 
