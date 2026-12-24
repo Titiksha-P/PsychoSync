@@ -8,7 +8,7 @@
   "generation_parameters": {
     "categories": {
       "normal": 12,
-      "boundary": 12,
+      "boundary": 13,
       "missing_data": 10,
       "contradictory_signals": 8,
       "confounders": 8,
