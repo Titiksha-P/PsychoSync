@@ -1,0 +1,49 @@
+name: Strict research gates
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: strict-research-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  research-evaluation:
+    name: Research evaluation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Validate fixture integrity and manifest counts
+        run: python research/validate_dataset.py
+      - name: Run executable research evaluation
+        run: python research/evaluate.py
+      - name: Reject unscored expectation mismatches
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("research/results/coverage_report.json").read_text())
+          if report["failed"]:
+              raise SystemExit(f"Research expectation mismatches: {report['failed']}")
+          print(f"Scored pass rate: {report['pass_rate_scored']}; unscored: {report['unscored']}")
+          PY
+  numerical-robustness:
+    name: Numerical robustness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_numeric_robustness.py tests/test_decoder.py
