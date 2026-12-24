@@ -1,27 +1,65 @@
-name: Research evaluation
+name: PsychoSync required research checks
+
 on:
+  pull_request:
+    branches: [main]
   push:
-    branches: [research/experimental-edge-cases]
+    branches: [main, research/experimental-edge-cases]
     paths:
       - "research/**"
       - "PsychoSync/**"
+      - "tests/**"
       - "requirements.txt"
+      - ".github/workflows/research-evaluation.yml"
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: psychosync-research-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  evaluate:
+  research-evaluation:
+    name: Research evaluation
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m pip install -r requirements.txt
-      - run: python research/evaluate.py
-      - uses: actions/upload-artifact@v4
+          cache: pip
+      - name: Install project dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run research evaluation
+        run: python research/evaluate.py
+      - name: Upload research evidence
         if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: psychosync-research-evaluation
           path: research/results/
           if-no-files-found: error
+
+  numerical-robustness:
+    name: Numerical robustness
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
+      - name: Run decoder numerical edge-case tests
+        run: python -m pytest -q tests/test_decoder.py
+      - name: Run complete test suite
+        run: python -m pytest -q
+      - name: Compile Python sources
+        run: python -m compileall -q PsychoSync tests
