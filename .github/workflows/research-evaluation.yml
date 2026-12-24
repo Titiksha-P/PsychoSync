@@ -5,12 +5,6 @@ on:
     branches: [main]
   push:
     branches: [main, research/experimental-edge-cases]
-    paths:
-      - "research/**"
-      - "PsychoSync/**"
-      - "tests/**"
-      - "requirements.txt"
-      - ".github/workflows/research-evaluation.yml"
   workflow_dispatch:
 
 permissions:
@@ -46,17 +40,19 @@ jobs:
   numerical-robustness:
     name: Numerical robustness
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-      - name: Install project and test dependencies
+      - name: Install project and browser test dependencies
         run: |
           python -m pip install -r requirements.txt
-          python -m pip install pytest
+          python -m pip install playwright
+      - name: Install headless Chromium for Playwright
+        run: python -m playwright install --with-deps chromium
       - name: Run decoder numerical edge-case tests
         run: python -m pytest -q tests/test_decoder.py
       - name: Run complete test suite
