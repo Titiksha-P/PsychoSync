@@ -27,8 +27,29 @@ jobs:
           cache: pip
       - name: Install project dependencies
         run: python -m pip install -r requirements.txt
+      - name: Validate fixture integrity and scoring declarations
+        run: python research/validate_dataset.py
       - name: Run research evaluation
         run: python research/evaluate.py
+      - name: Enforce exact scored and explicitly unscored accounting
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("research/results/coverage_report.json").read_text())
+          allowed_unscored = {"contract-dependent", "record_only", "compare_counterfactual_outputs", "record_baseline"}
+          expected_unscored = 0
+          for path in sorted(Path("research/datasets").glob("*.jsonl")):
+              for line in path.read_text(encoding="utf-8").splitlines():
+                  if line.strip():
+                      status = json.loads(line)["expected_outcome"]["status"]
+                      expected_unscored += status in allowed_unscored
+          if report["failed"] != 0:
+              raise SystemExit(f"Research expectation mismatches: {report['failed']}")
+          if report["unscored"] != expected_unscored:
+              raise SystemExit(f"Unscored accounting mismatch: report={report['unscored']}, declared={expected_unscored}")
+          print(f"PASS: {report['passed']} passed; {report['failed']} failed; {report['unscored']} explicitly unscored")
+          PY
       - name: Upload research evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -53,8 +74,8 @@ jobs:
           python -m pip install playwright
       - name: Install headless Chromium for Playwright
         run: python -m playwright install --with-deps chromium
-      - name: Run decoder numerical edge-case tests
-        run: python -m pytest -q tests/test_decoder.py
+      - name: Run numerical robustness and decoder edge-case tests
+        run: python -m pytest -q tests/test_numeric_robustness.py tests/test_decoder.py
       - name: Run complete test suite
         run: python -m pytest -q
       - name: Compile Python sources
